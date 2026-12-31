@@ -183,4 +183,331 @@
   <div id="adminModal" class="modal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="margin:
+        <h3 style="margin:0;color:var(--accent);">Jamghat Admin — Price Editor</h3>
+        <button id="adminCloseBtn" class="qty-btn" type="button">&times;</button>
+      </div>
+
+      <div id="adminPinBox" style="display:flex;gap:8px;margin-top:14px;">
+        <input id="adminPinInput" class="form-input" type="password" placeholder="Enter PIN (2052)" />
+        <button id="adminLoginBtn" class="add-btn" type="button">Unlock</button>
+      </div>
+      <div id="adminPinMsg" class="status-note" style="text-align:left;margin-top:6px;"></div>
+
+      <div id="adminBody" style="display:none;margin-top:12px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr 90px auto;gap:6px;margin-bottom:10px;">
+          <input id="newCat" class="form-input" placeholder="Category (e.g. MOMO)" />
+          <input id="newName" class="form-input" placeholder="New item name" />
+          <input id="newPrice" class="form-input" type="number" placeholder="Price" />
+          <button id="addItemBtn" class="btn btn-wa" type="button">+ Add</button>
+        </div>
+
+        <div id="adminList" style="max-height:340px;overflow-y:auto;display:grid;gap:6px;margin-bottom:12px;"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="saveLocalBtn" class="add-btn" style="flex:1;padding:11px;" type="button">Save Prices</button>
+          <button id="copyArrayBtn" class="btn btn-call" type="button">Copy MENU_ITEMS</button>
+          <button id="resetMenuBtn" class="del-btn" type="button">Reset Default</button>
+        </div>
+        <div id="adminStatus" class="status-note" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CAFE_WHATSAPP = "9779817948607";
+    const ADMIN_PIN = "2052";
+    const STORAGE_KEY = "jamghat_menu_v1";
+
+    const DEFAULT_MENU = [
+      { id: "b1", category: "BREAKFAST", name: "Boiled Eggs 2 PCs", price: 80 },
+      { id: "b2", category: "BREAKFAST", name: "Bread Omelette", price: 80 },
+      { id: "b3", category: "BREAKFAST", name: "Plain Omelette", price: 50 },
+      { id: "h1", category: "HOT DRINKS", name: "Milk Tea", price: 30 },
+      { id: "h2", category: "HOT DRINKS", name: "Black Tea", price: 20 },
+      { id: "h3", category: "HOT DRINKS", name: "Lemon Tea", price: 25 },
+      { id: "h4", category: "HOT DRINKS", name: "Milk Coffee", price: 80 },
+      { id: "h5", category: "HOT DRINKS", name: "Black Coffee", price: 60 },
+      { id: "h6", category: "HOT DRINKS", name: "Hot Lemon with Honey", price: 80 },
+      { id: "v1", category: "VEG SNACKS", name: "French Fry", price: 130 },
+      { id: "v2", category: "VEG SNACKS", name: "Papad Fry / Dry", price: 50 },
+      { id: "v3", category: "VEG SNACKS", name: "Green Salad", price: 100 },
+      { id: "v4", category: "VEG SNACKS", name: "Fruit Salad", price: 250 },
+      { id: "v5", category: "VEG SNACKS", name: "Peanut Sadheko", price: 100 },
+      { id: "v6", category: "VEG SNACKS", name: "Wai Wai Sadheko", price: 80 },
+      { id: "v7", category: "VEG SNACKS", name: "Vegetable Sadheko", price: 100 },
+      { id: "n1", category: "NON VEG SNACKS", name: "Chicken Roast", price: 250 },
+      { id: "n2", category: "NON VEG SNACKS", name: "Chicken Dameko", price: 250 },
+      { id: "n3", category: "NON VEG SNACKS", name: "Chicken Chilly", price: 250 },
+      { id: "n4", category: "NON VEG SNACKS", name: "Chicken Choila", price: 250 },
+      { id: "n5", category: "NON VEG SNACKS", name: "Chicken Lollypop", price: 250 },
+      { id: "n6", category: "NON VEG SNACKS", name: "Chicken Wings Fry", price: 200 },
+      { id: "n7", category: "NON VEG SNACKS", name: "Chicken Gravy", price: 300 },
+      { id: "n8", category: "NON VEG SNACKS", name: "Buff Sukuti", price: 250 },
+      { id: "n9", category: "NON VEG SNACKS", name: "Buff Choila", price: 300 },
+      { id: "n10", category: "NON VEG SNACKS", name: "Nanglo Set", price: null },
+      { id: "m1", category: "MOMO", name: "Chicken Momo (Steam)", price: 140 },
+      { id: "m2", category: "MOMO", name: "Chicken Momo (Fry)", price: 180 },
+      { id: "m3", category: "MOMO", name: "Chicken Momo (Jhol)", price: 190 },
+      { id: "m4", category: "MOMO", name: "Chicken Momo (Chilly)", price: 200 },
+      { id: "m5", category: "MOMO", name: "Buff Momo (Steam)", price: 200 },
+      { id: "m6", category: "MOMO", name: "Buff Momo (Jhol)", price: 250 },
+      { id: "f1", category: "FAST FOOD", name: "Veg Chowmein", price: 100 },
+      { id: "f2", category: "FAST FOOD", name: "Egg Chowmein", price: 130 },
+      { id: "f3", category: "FAST FOOD", name: "Chicken Chowmein", price: 190 },
+      { id: "f4", category: "FAST FOOD", name: "Sukuti Chowmein", price: 230 },
+      { id: "f5", category: "FAST FOOD", name: "Veg Thukpa", price: 100 },
+      { id: "f6", category: "FAST FOOD", name: "Egg Thukpa", price: 130 },
+      { id: "f7", category: "FAST FOOD", name: "Chicken Thukpa", price: 180 },
+      { id: "f8", category: "FAST FOOD", name: "Sukuti Thukpa", price: 250 },
+      { id: "f9", category: "FAST FOOD", name: "Veg Fry Rice", price: 100 },
+      { id: "f10", category: "FAST FOOD", name: "Egg Fry Rice", price: 130 },
+      { id: "f11", category: "FAST FOOD", name: "Chicken Fry Rice", price: 190 },
+      { id: "s1", category: "SOFT DRINKS", name: "Coke / Fanta / Sprite", price: 80 },
+      { id: "s2", category: "SOFT DRINKS", name: "Red Bull (Small)", price: 130 },
+      { id: "s3", category: "SOFT DRINKS", name: "Red Bull (Large)", price: 150 },
+      { id: "s4", category: "SOFT DRINKS", name: "Xtreme (Large)", price: 150 },
+      { id: "s5", category: "SOFT DRINKS", name: "Badam Juice", price: 100 },
+      { id: "s6", category: "SOFT DRINKS", name: "Fruit Gems", price: 100 },
+      { id: "s7", category: "SOFT DRINKS", name: "Lemon Juice", price: 50 },
+      { id: "d1", category: "HARD DRINKS", name: "8848", price: 175 },
+      { id: "d2", category: "HARD DRINKS", name: "Khukuri Rum", price: 175 },
+      { id: "d3", category: "HARD DRINKS", name: "Gurkha Guns", price: null },
+      { id: "d4", category: "HARD DRINKS", name: "OD Black / Red", price: 300 },
+      { id: "d5", category: "HARD DRINKS", name: "Signature", price: null },
+      { id: "d6", category: "HARD DRINKS", name: "Royal Blue", price: null },
+      { id: "d7", category: "HARD DRINKS", name: "Golden Oak", price: 370 },
+      { id: "d8", category: "HARD DRINKS", name: "Hilander", price: 90 },
+      { id: "d9", category: "HARD DRINKS", name: "Tuborg", price: 550 },
+      { id: "d10", category: "HARD DRINKS", name: "Gorkha Mini", price: 230 },
+      { id: "d11", category: "HARD DRINKS", name: "Gorkha Large", price: 460 }
+    ];
+
+    function loadSavedMenu() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_MENU.map(x => ({ ...x }));
+    }
+
+    let MENU_ITEMS = loadSavedMenu();
+    let activeCategory = "ALL";
+    let searchTerm = "";
+    const cart = {};
+
+    const tabsEl = document.getElementById("categoryTabs");
+    const menuEl = document.getElementById("menuContainer");
+    const searchEl = document.getElementById("searchInput");
+
+    function renderTabs() {
+      const cats = ["ALL", ...new Set(MENU_ITEMS.map(i => i.category))];
+      if (!cats.includes(activeCategory)) activeCategory = "ALL";
+      tabsEl.innerHTML = "";
+      cats.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = "tab" + (activeCategory === cat ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => { activeCategory = cat; renderTabs(); renderMenu(); };
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function updateQty(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      renderMenu();
+      renderCart();
+    }
+
+    function renderMenu() {
+      const q = searchTerm.trim().toLowerCase();
+      const filtered = MENU_ITEMS.filter(item => {
+        const catOk = activeCategory === "ALL" || item.category === activeCategory;
+        const qOk = !q || item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+      if (!filtered.length) { menuEl.innerHTML = `<p class="empty-msg">No items found.</p>`; return; }
+      const grouped = {};
+      filtered.forEach(item => (grouped[item.category] ||= []).push(item));
+      menuEl.innerHTML = "";
+      Object.entries(grouped).forEach(([cat, items]) => {
+        const sec = document.createElement("section");
+        sec.className = "category-section";
+        sec.innerHTML = `<div class="category-header"><span class="category-badge">${cat}</span><span class="category-count">${items.length} items</span></div><div class="grid"></div>`;
+        const grid = sec.querySelector(".grid");
+        items.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `<div><p class="item-name">${item.name}</p><p class="item-price">${item.price === null ? "Ask Price" : `Rs. ${item.price}`}</p></div><div class="action"></div>`;
+          const action = card.querySelector(".action");
+          if (!cart[item.id]) {
+            const btn = document.createElement("button");
+            btn.className = "add-btn";
+            btn.textContent = "+ ADD";
+            btn.onclick = () => updateQty(item.id, 1);
+            action.appendChild(btn);
+          } else {
+            const box = document.createElement("div");
+            box.className = "qty-box";
+            box.innerHTML = `<button class="qty-btn">−</button><span class="qty-val">${cart[item.id]}</span><button class="qty-btn">+</button>`;
+            const [minus, plus] = box.querySelectorAll("button");
+            minus.onclick = () => updateQty(item.id, -1);
+            plus.onclick = () => updateQty(item.id, 1);
+            action.appendChild(box);
+          }
+          grid.appendChild(card);
+        });
+        menuEl.appendChild(sec);
+      });
+    }
+
+    function getCartSummary() {
+      const entries = Object.entries(cart).map(([id, qty]) => {
+        const item = MENU_ITEMS.find(i => i.id === id);
+        return item ? { ...item, qty } : null;
+      }).filter(Boolean);
+      const count = entries.reduce((s, i) => s + i.qty, 0);
+      const total = entries.reduce((s, i) => s + (i.price || 0) * i.qty, 0);
+      const hasAskPrice = entries.some(i => i.price === null);
+      return { entries, count, total, hasAskPrice };
+    }
+
+    function renderCart() {
+      const { entries, count, total, hasAskPrice } = getCartSummary();
+      const label = `Rs. ${total}${hasAskPrice ? " + Ask Price" : ""}`;
+      document.getElementById("barCount").textContent = `${count} item${count !== 1 ? "s" : ""}`;
+      document.getElementById("barTotal").textContent = label;
+      document.getElementById("drawerTotal").textContent = label;
+      document.getElementById("cartBar").classList.toggle("show", count > 0);
+      const list = document.getElementById("cartItems");
+      if (!entries.length) { list.innerHTML = `<p class="empty-msg">Your cart is empty.</p>`; return; }
+      list.innerHTML = "";
+      entries.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "cart-item";
+        row.innerHTML = `<div><strong>${item.name}</strong><br/><small style="color:var(--accent)">${item.price === null ? "Ask Price" : `Rs. ${item.price} x ${item.qty}`}</small></div><div class="qty-box"><button class="qty-btn">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn">+</button></div>`;
+        const [minus, plus] = row.querySelectorAll("button");
+        minus.onclick = () => updateQty(item.id, -1);
+        plus.onclick = () => updateQty(item.id, 1);
+        list.appendChild(row);
+      });
+    }
+
+    function buildOrderMessage() {
+      const { entries, total, hasAskPrice } = getCartSummary();
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const table = document.getElementById("custTable").value.trim();
+      const notes = document.getElementById("custNotes").value.trim();
+      return [
+        "New Order — Jamghat Restro",
+        name ? `Customer: ${name}` : null,
+        phone ? `Phone: ${phone}` : null,
+        table ? `Table/Address: ${table}` : null,
+        notes ? `Notes: ${notes}` : null,
+        "---",
+        ...entries.map(i => `- ${i.name} x${i.qty} (${i.price === null ? "Ask Price" : `Rs. ${i.price * i.qty}`})`),
+        "---",
+        `Total: Rs. ${total}${hasAskPrice ? " + Ask Price" : ""}`
+      ].filter(Boolean).join("\n");
+    }
+
+    const drawer = document.getElementById("cartDrawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+    document.getElementById("openCartBtn").onclick = () => { drawer.classList.add("open"); backdrop.classList.add("open"); };
+    document.getElementById("closeCartBtn").onclick = backdrop.onclick = () => { drawer.classList.remove("open"); backdrop.classList.remove("open"); };
+    searchEl.oninput = e => { searchTerm = e.target.value; renderMenu(); };
+
+    document.getElementById("copyOrderBtn").onclick = async () => {
+      if (!getCartSummary().count) return;
+      await navigator.clipboard.writeText(buildOrderMessage());
+      document.getElementById("statusNote").textContent = "Copied!";
+      setTimeout(() => (document.getElementById("statusNote").textContent = ""), 2000);
+    };
+
+    document.getElementById("waOrderBtn").onclick = () => {
+      if (!getCartSummary().count) return;
+      const url = `https://wa.me/${CAFE_WHATSAPP}?text=${encodeURIComponent(buildOrderMessage())}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    };
+
+    // Admin Price Editor
+    const adminModal = document.getElementById("adminModal");
+    document.getElementById("adminOpenBtn").onclick = () => { adminModal.style.display = "block"; };
+    document.getElementById("adminCloseBtn").onclick = () => { adminModal.style.display = "none"; };
+
+    document.getElementById("adminLoginBtn").onclick = () => {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      if (pin !== ADMIN_PIN) {
+        document.getElementById("adminPinMsg").textContent = "Wrong PIN.";
+        return;
+      }
+      document.getElementById("adminPinMsg").textContent = "";
+      document.getElementById("adminPinBox").style.display = "none";
+      document.getElementById("adminBody").style.display = "block";
+      renderAdminList();
+    };
+
+    function renderAdminList() {
+      const list = document.getElementById("adminList");
+      list.innerHTML = "";
+      MENU_ITEMS.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "admin-row";
+        row.innerHTML = `
+          <div style="font-size:13px;"><strong>${item.name}</strong><br/><small style="color:#888">${item.category}</small></div>
+          <input type="number" value="${item.price ?? ""}" placeholder="Ask" style="padding:7px;border-radius:6px;border:1px solid #444;background:#1b1b1b;color:#facc15;width:100%;" />
+          <button type="button" class="del-btn">Del</button>
+        `;
+        const inp = row.querySelector("input");
+        const delBtn = row.querySelector("button");
+        inp.oninput = e => { item.price = e.target.value === "" ? null : Number(e.target.value); };
+        delBtn.onclick = () => { MENU_ITEMS.splice(idx, 1); renderAdminList(); };
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("addItemBtn").onclick = () => {
+      const cat = document.getElementById("newCat").value.trim().toUpperCase() || "SPECIAL";
+      const name = document.getElementById("newName").value.trim();
+      const priceVal = document.getElementById("newPrice").value.trim();
+      if (!name) return;
+      MENU_ITEMS.push({ id: "i" + Date.now(), category: cat, name, price: priceVal === "" ? null : Number(priceVal) });
+      document.getElementById("newName").value = "";
+      document.getElementById("newPrice").value = "";
+      renderAdminList();
+    };
+
+    document.getElementById("saveLocalBtn").onclick = () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(MENU_ITEMS));
+      renderTabs();
+      renderMenu();
+      renderCart();
+      document.getElementById("adminStatus").textContent = "Saved in this browser!";
+    };
+
+    document.getElementById("copyArrayBtn").onclick = async () => {
+      const text = "const DEFAULT_MENU = " + JSON.stringify(MENU_ITEMS, null, 2) + ";";
+      await navigator.clipboard.writeText(text);
+      document.getElementById("adminStatus").textContent = "Copied MENU_ITEMS! (GitHub मा permanent राख्न पेस्ट गर्न सक्नुहुन्छ)";
+    };
+
+    document.getElementById("resetMenuBtn").onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      MENU_ITEMS = DEFAULT_MENU.map(x => ({ ...x }));
+      renderAdminList();
+      renderTabs();
+      renderMenu();
+      renderCart();
+      document.getElementById("adminStatus").textContent = "Reset to default menu.";
+    };
+
+    renderTabs();
+    renderMenu();
+    renderCart();
+  </script>
+</body>
+</html>
